@@ -1,0 +1,112 @@
+syntax = "proto3";
+
+package keeb.status_led;
+
+// The status LED's values. Colors 0xRRGGBB, levels percent.
+enum ChargeMode {
+    CHARGE_OFF = 0;
+    CHARGE_BY_LEVEL = 1;  // charge_color_high / _medium / _low / _critical by charge_high / _low / _critical
+    CHARGE_ONE_COLOR = 2; // charge_color
+}
+
+enum LayerMode {
+    LAYER_OFF = 0;
+    LAYER_STEADY = 1; // on while the layer is the highest active
+    LAYER_FLASH = 2;  // shown for layer_show_ms when switched to it
+    LAYER_NUMBER = 3; // blink as many times as the layer number, layer_show_ms each
+}
+
+message Config {
+    uint32 brightness = 1; // 1-100 (pwm only)
+    uint32 show_ms = 2;    // battery
+    uint32 battery_high = 3;
+    uint32 battery_low = 4;
+    uint32 battery_critical = 5;
+    uint32 battery_color_high = 6;
+    uint32 battery_color_medium = 7;
+    uint32 battery_color_low = 8;
+    uint32 battery_color_critical = 9;
+    uint32 conn_color_connected = 10;
+    uint32 conn_color_advertising = 11;
+    uint32 conn_color_disconnected = 12;
+    uint32 conn_color_usb = 13;
+    bool conn_show_usb = 14;
+    ChargeMode charge_mode = 15;
+    uint32 charge_color = 16;
+    uint32 charge_high = 17;
+    uint32 charge_low = 18;
+    uint32 charge_critical = 19;
+    uint32 charge_color_critical = 20;
+    LayerMode layer_mode = 21;
+    uint32 layer_show_ms = 22;
+    repeated uint32 layer_colors = 23; // layer 0, 1, 2…; 0 = nothing shown
+    uint32 charge_color_high = 24;
+    uint32 charge_color_medium = 25;
+    uint32 charge_color_low = 26;
+    bool layer_peripheral = 27; // also show the layer on the peripheral
+    uint32 conn_show_ms = 28;        // show_ms is the battery's
+    uint32 critical_ms = 29;         // one blink when the battery is critical
+    uint32 critical_blinks = 30;
+    uint32 critical_repeat_min = 31; // again every … minutes while critical, 0: once
+    uint32 caps_color = 32;          // while Caps Lock is on; 0 = not shown
+    uint32 studio_color = 33;        // while Studio is unlocked; 0 = not shown
+    uint32 charge_full_color = 34;   // charged; 0 = not shown
+    uint32 steady_brightness = 35;   // 1-100, the colors kept on (pwm only)
+    bool conn_profile_blinks = 36;   // BLE: blink the profile number
+}
+
+// Shown once, to try the colors (both halves).
+enum PreviewTarget {
+    PREVIEW_BATTERY = 0;
+    PREVIEW_CONNECTION = 1;
+    PREVIEW_CHARGING = 2;
+    PREVIEW_CRITICAL = 3;
+}
+
+// What the LED can do (the central's; the peripheral is assumed the same).
+message Info {
+    bool pwm = 1;          // brightness and mixed colors; else 8 colors
+    bool charge_input = 2; // the charging state is known
+    bool charging = 3;
+    uint32 layer_count = 4;
+    bool split = 5;        // there is a peripheral (layer_peripheral, both halves)
+    bool caps = 6;         // Caps Lock is known
+    bool charge_full = 7;  // charged is known
+}
+
+message GetRequest {}
+message SetRequest {
+    Config config = 1;
+    bool persist = 2; // false: shown at once, dropped on restart or Discard
+}
+message ResetRequest { bool persist = 1; } // back to the firmware defaults
+message SaveRequest {}
+message DiscardRequest {}
+message PreviewRequest { PreviewTarget target = 1; }
+
+message Request {
+    oneof request_type {
+        GetRequest get = 1;
+        SetRequest set = 2;
+        ResetRequest reset = 3;
+        SaveRequest save = 4;
+        DiscardRequest discard = 5;
+        PreviewRequest preview = 6;
+    }
+}
+
+message State {
+    Config current = 1;
+    Config defaults = 2; // only answering Get and Reset
+    Info info = 3;
+    bool has_unsaved_changes = 4;
+}
+
+message ErrorResponse { string message = 1; }
+
+message Response {
+    oneof response_type {
+        ErrorResponse error = 1;
+        State state = 2; // every request answers with the whole state
+    }
+}

@@ -1,0 +1,7 @@
+# &sled: show the battery or the connection on the status LED (zmk-vfx-status-led).
+# SPDX-License-Identifier: MIT
+description: Status LED behavior
+
+compatible: "zmk,behavior-vfx-status-led"
+
+include: one_param.yaml

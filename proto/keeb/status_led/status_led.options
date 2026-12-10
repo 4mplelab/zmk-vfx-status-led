@@ -1,0 +1,2 @@
+keeb.status_led.ErrorResponse.message max_size:64
+keeb.status_led.Config.layer_colors max_count:16

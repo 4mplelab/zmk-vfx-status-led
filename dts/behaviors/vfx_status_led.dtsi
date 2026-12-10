@@ -1,0 +1,17 @@
+/*
+ * &sled: show the battery or the connection on the status LED. In the keymap:
+ *   #include <behaviors/vfx_status_led.dtsi>
+ *   #include <dt-bindings/zmk/vfx_status_led.h>
+ *   &sled SLED_BATTERY
+ * SPDX-License-Identifier: MIT
+ */
+/ {
+    behaviors {
+        /* Always there (not omit-if-no-ref): keys get it from Studio at runtime. */
+        sled: vfx_status_led {
+            compatible = "zmk,behavior-vfx-status-led";
+            #binding-cells = <1>;
+            display-name = "Status LED";
+        };
+    };
+};

@@ -1,0 +1,232 @@
+# zmk-vfx-status-led: one RGB status LED for battery, connection, layer and charging.
+# The values below are the defaults. They can be changed at runtime from ZMK Studio (custom subsystem
+# keeb__status_led, e.g. 4mple Keeb Studio) and are kept in settings; on a split keyboard the central
+# sends them to the peripheral over the split relay. Colors are 0xRRGGBB. On a gpio-leds LED any
+# non-zero channel is on (8 colors); on a pwm-leds LED channels and brightness are mixed.
+
+config ZMK_VFX_STATUS_LED
+    bool "RGB status LED (battery, connection, layer, charging)"
+    # Not in firmware without battery reporting (a settings reset build, say), unless asked for.
+    default y if $(dt_alias_enabled,led-red) && ZMK_BATTERY_REPORTING
+    select LED
+    select PWM if $(dt_compat_enabled,pwm-leds)
+    help
+      Uses the devicetree aliases led-red, led-green and led-blue (children of a gpio-leds or a
+      pwm-leds node). Replaces zmk-rgbled-widget and zmk-feature-charge-indicator: do not enable
+      those together with this.
+
+if ZMK_VFX_STATUS_LED
+
+config ZMK_VFX_STATUS_LED_BRIGHTNESS
+    int "Brightness in percent (pwm-leds only)"
+    range 1 100
+    default 100
+
+config ZMK_VFX_STATUS_LED_STEADY_BRIGHTNESS
+    int "Brightness of the colors kept on (charging, layer, Caps Lock, Studio), percent (pwm-leds only)"
+    range 1 100
+    default 30
+
+config ZMK_VFX_STATUS_LED_SHOW_MS
+    int "How long the battery level is shown"
+    range 100 10000
+    default 2000
+
+config ZMK_VFX_STATUS_LED_CONN_SHOW_MS
+    int "How long the connection is shown"
+    range 100 10000
+    default 2000
+
+config ZMK_VFX_STATUS_LED_INTERVAL_MS
+    int "Pause between indications"
+    default 500
+
+menu "Battery"
+
+config ZMK_VFX_STATUS_LED_BATTERY_HIGH
+    int "High battery level (percent, at or above)"
+    range 1 100
+    default 80
+
+config ZMK_VFX_STATUS_LED_BATTERY_LOW
+    int "Low battery level (percent, below)"
+    range 1 100
+    default 20
+
+config ZMK_VFX_STATUS_LED_BATTERY_CRITICAL
+    int "Critical level (percent, at or below): blinks when reached while in use"
+    range 0 100
+    default 5
+
+config ZMK_VFX_STATUS_LED_CRITICAL_BLINKS
+    int "Critical: blinks each time"
+    range 1 10
+    default 3
+
+config ZMK_VFX_STATUS_LED_CRITICAL_MS
+    int "Critical: length of one blink"
+    range 50 5000
+    default 300
+
+config ZMK_VFX_STATUS_LED_CRITICAL_REPEAT_MIN
+    int "Critical: again every … minutes while critical (0: once when reached)"
+    range 0 120
+    default 0
+
+config ZMK_VFX_STATUS_LED_BATTERY_COLOR_HIGH
+    hex "Color, high"
+    default 0x00ff00
+
+config ZMK_VFX_STATUS_LED_BATTERY_COLOR_MEDIUM
+    hex "Color, between low and high"
+    default 0xffff00
+
+config ZMK_VFX_STATUS_LED_BATTERY_COLOR_LOW
+    hex "Color, low"
+    default 0xff0000
+
+config ZMK_VFX_STATUS_LED_BATTERY_COLOR_CRITICAL
+    hex "Color, critical"
+    default 0xff0000
+
+endmenu
+
+menu "Connection"
+
+config ZMK_VFX_STATUS_LED_CONN_COLOR_CONNECTED
+    hex "Color, connected"
+    default 0x0000ff
+
+config ZMK_VFX_STATUS_LED_CONN_COLOR_ADVERTISING
+    hex "Color, waiting for pairing (open profile)"
+    default 0xffff00
+
+config ZMK_VFX_STATUS_LED_CONN_COLOR_DISCONNECTED
+    hex "Color, not connected"
+    default 0xff0000
+
+config ZMK_VFX_STATUS_LED_CONN_SHOW_USB
+    bool "Show USB (instead of BLE) when USB is the active output"
+
+config ZMK_VFX_STATUS_LED_CONN_COLOR_USB
+    hex "Color, USB"
+    default 0x00ffff
+
+config ZMK_VFX_STATUS_LED_CONN_PROFILE_BLINKS
+    bool "Connected over BLE: blink the profile number (1-5) instead of one long show"
+
+endmenu
+
+menu "Charging"
+
+config ZMK_VFX_STATUS_LED_CHARGE_MODE
+    int "While charging: 0 off, 1 color by battery level, 2 one color"
+    range 0 2
+    default 1
+    help
+      Needs a chg_stat node (compatible "custom,chg-stat") or CHARGE_EXTERNAL. While charging the
+      LED stays on in this color between indications.
+
+config ZMK_VFX_STATUS_LED_CHARGE_EXTERNAL
+    bool "The board's own code reports charging (zmk_vfx_status_led_set_charging)"
+    help
+      For chargers read over I2C or similar, instead of a chg_stat GPIO.
+
+config ZMK_VFX_STATUS_LED_CHARGE_COLOR
+    hex "Color when charging, mode 2"
+    default 0xff0000
+
+config ZMK_VFX_STATUS_LED_CHARGE_HIGH
+    int "Mode 1: high level (percent, at or above)"
+    range 1 100
+    default 80
+
+config ZMK_VFX_STATUS_LED_CHARGE_LOW
+    int "Mode 1: low level (percent, below)"
+    range 1 100
+    default 20
+
+config ZMK_VFX_STATUS_LED_CHARGE_CRITICAL
+    int "Mode 1: critical level (percent, below)"
+    range 0 100
+    default 5
+
+config ZMK_VFX_STATUS_LED_CHARGE_COLOR_HIGH
+    hex "Mode 1: color at or above the high level"
+    default 0x00ff00
+
+config ZMK_VFX_STATUS_LED_CHARGE_COLOR_MEDIUM
+    hex "Mode 1: color between the low and the high level"
+    default 0xffff00
+
+config ZMK_VFX_STATUS_LED_CHARGE_COLOR_LOW
+    hex "Mode 1: color below the low level"
+    default 0xff0000
+
+config ZMK_VFX_STATUS_LED_CHARGE_COLOR_CRITICAL
+    hex "Mode 1: color below the critical level"
+    default 0xff00ff
+
+config ZMK_VFX_STATUS_LED_CHARGE_FULL_COLOR
+    hex "Color when charged (CHARGE_EXTERNAL boards that report it; 0 = off)"
+    default 0x00ff00
+
+endmenu
+
+menu "Layer"
+
+config ZMK_VFX_STATUS_LED_LAYER_MODE
+    int "0 off, 1 on while the layer is active, 2 shown for a moment when switched, 3 blink the layer number"
+    range 0 3
+    default 0
+
+config ZMK_VFX_STATUS_LED_LAYER_SHOW_MS
+    int "Modes 2 and 3: how long the color is shown (mode 3: one blink)"
+    range 50 5000
+    default 300
+
+config ZMK_VFX_STATUS_LED_LAYER_PERIPHERAL
+    bool "Also show the layer on the peripheral (the central sends it over the split relay)"
+
+config ZMK_VFX_STATUS_LED_LAYER_COUNT
+    int "Layers that can have their own color"
+    range 1 16
+    default 8
+
+config ZMK_VFX_STATUS_LED_LAYER_COLORS
+    string "Colors of layer 0, 1, 2… (comma separated 0xRRGGBB; missing or 0 = nothing shown)"
+    default ""
+
+endmenu
+
+menu "Caps Lock and Studio (central)"
+
+config ZMK_VFX_STATUS_LED_CAPS_COLOR
+    hex "Color while Caps Lock is on (needs ZMK_HID_INDICATORS; 0 = off)"
+    default 0x000000
+
+config ZMK_VFX_STATUS_LED_STUDIO_COLOR
+    hex "Color while ZMK Studio is unlocked (0 = off)"
+    default 0x000000
+
+endmenu
+
+config ZMK_VFX_STATUS_LED_BEHAVIOR
+    bool "Key behavior &sled to show the battery or the connection"
+    default y
+    depends on DT_HAS_ZMK_BEHAVIOR_VFX_STATUS_LED_ENABLED
+
+config ZMK_VFX_STATUS_LED_STUDIO_RPC
+    bool "Change the values from ZMK Studio (custom subsystem keeb__status_led, cormoran's ZMK fork)"
+    depends on ZMK_STUDIO && SETTINGS && (!ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL)
+    default y
+
+config ZMK_VFX_STATUS_LED_SPLIT_RELAY
+    bool "Send the values to the peripheral (split relay events)"
+    depends on ZMK_SPLIT && ZMK_SPLIT_RELAY_EVENT
+    default y
+    help
+      Enable on both halves. About 160 bytes per message; needs
+      CONFIG_ZMK_SPLIT_RELAY_EVENT_DATA_LEN of at least that.
+
+endif

@@ -1,0 +1,8 @@
+# Charging status input (same compatible as zmk-feature-charge-indicator, so existing devicetrees work).
+# gpios: the charger's STAT pin; the raw level is read, low = charging.
+description: Charging status input for zmk-vfx-status-led
+compatible: "custom,chg-stat"
+properties:
+  gpios:
+    type: phandle-array
+    required: true
